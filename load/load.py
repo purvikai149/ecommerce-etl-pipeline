@@ -12,7 +12,10 @@ def get_engine():
     db       = os.getenv("DB_NAME", "ecommerce_db")
     user     = os.getenv("DB_USER", "postgres")
     password = os.getenv("DB_PASSWORD", "admin123")
-    return create_engine(f"postgresql+psycopg2://{user}:{password}@{host}:{port}/{db}")
+    return create_engine(
+        f"postgresql+psycopg2://{user}:{password}@{host}:{port}/{db}",
+        isolation_level="AUTOCOMMIT"
+    )
 
 def run_load():
     print("=== LOAD PHASE ===")
@@ -22,13 +25,13 @@ def run_load():
 
     with engine.connect() as conn:
         conn.execute(text("CREATE SCHEMA IF NOT EXISTS ecommerce"))
-        conn.commit()
+        conn.execute(text("DROP TABLE IF EXISTS ecommerce.orders_fact CASCADE"))
 
     df.to_sql(
         name="orders_fact",
         schema="ecommerce",
         con=engine,
-        if_exists="replace",
+        if_exists="append",
         index=False,
         chunksize=1000
     )
